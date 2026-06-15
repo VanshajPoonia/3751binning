@@ -2,6 +2,7 @@ const header = document.querySelector(".site-header");
 const menuToggle = document.querySelector(".menu-toggle");
 const featureImage = document.querySelector(".feature-image");
 const brandImage = document.querySelector(".brand img");
+const attemptedSources = new WeakMap();
 
 function markLoaded(image) {
   if (image.complete && image.naturalWidth > 0) {
@@ -16,12 +17,21 @@ function markLoaded(image) {
 }
 
 if (brandImage) {
+  const sources = brandImage.dataset.srcCandidates
+    ?.split(",")
+    .map((source) => source.trim())
+    .filter(Boolean) ?? [];
+
+  attemptedSources.set(brandImage, 0);
+
   brandImage.addEventListener("error", () => {
-    const fallback = brandImage.dataset.fallback;
-    if (fallback && brandImage.src !== fallback) {
-      brandImage.src = fallback;
+    const nextIndex = (attemptedSources.get(brandImage) ?? 0) + 1;
+    attemptedSources.set(brandImage, nextIndex);
+
+    if (sources[nextIndex]) {
+      brandImage.src = sources[nextIndex];
     }
-  }, { once: true });
+  });
 }
 
 if (featureImage) {
