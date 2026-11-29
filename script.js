@@ -1,48 +1,57 @@
 const header = document.querySelector(".site-header");
 const menuToggle = document.querySelector(".menu-toggle");
-const featureImage = document.querySelector(".feature-image");
-const brandImage = document.querySelector(".brand img");
-const attemptedSources = new WeakMap();
+const menuLinks = document.querySelectorAll(".primary-nav a");
+const agentCta = document.querySelector(".agent-cta");
 
-function markLoaded(image) {
-  if (image.complete && image.naturalWidth > 0) {
-    image.dataset.loaded = "true";
-    image.closest(".feature-stage")?.classList.add("has-image");
-  } else {
-    image.addEventListener("load", () => {
-      image.dataset.loaded = "true";
-      image.closest(".feature-stage")?.classList.add("has-image");
-    }, { once: true });
+function setMenu(open, returnFocus = true) {
+  if (!header || !menuToggle) return;
+
+  const wasOpen = header.dataset.open === "true";
+  header.dataset.open = String(open);
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  document.body.classList.toggle("menu-open", open);
+
+  if (open) {
+    window.requestAnimationFrame(() => menuLinks[0]?.focus());
+  } else if (wasOpen && returnFocus) {
+    menuToggle.focus();
   }
-}
-
-if (brandImage) {
-  const sources = brandImage.dataset.srcCandidates
-    ?.split(",")
-    .map((source) => source.trim())
-    .filter(Boolean) ?? [];
-
-  attemptedSources.set(brandImage, 0);
-
-  brandImage.addEventListener("error", () => {
-    const nextIndex = (attemptedSources.get(brandImage) ?? 0) + 1;
-    attemptedSources.set(brandImage, nextIndex);
-
-    if (sources[nextIndex]) {
-      brandImage.src = sources[nextIndex];
-    }
-  });
-}
-
-if (featureImage) {
-  markLoaded(featureImage);
 }
 
 if (header && menuToggle) {
   menuToggle.addEventListener("click", () => {
+    setMenu(header.dataset.open !== "true");
+  });
+
+  menuLinks.forEach((link) => {
+    link.addEventListener("click", () => setMenu(false, false));
+  });
+
+  document.addEventListener("keydown", (event) => {
     const isOpen = header.dataset.open === "true";
-    header.dataset.open = String(!isOpen);
-    menuToggle.setAttribute("aria-expanded", String(!isOpen));
-    menuToggle.setAttribute("aria-label", isOpen ? "Open menu" : "Close menu");
+
+    if (event.key === "Escape" && isOpen) {
+      setMenu(false);
+      return;
+    }
+
+    if (event.key !== "Tab" || !isOpen) return;
+
+    const focusableItems = [menuToggle, ...menuLinks, agentCta].filter(Boolean);
+    const firstItem = focusableItems[0];
+    const lastItem = focusableItems[focusableItems.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstItem) {
+      event.preventDefault();
+      lastItem.focus();
+    } else if (!event.shiftKey && document.activeElement === lastItem) {
+      event.preventDefault();
+      firstItem.focus();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 1024) setMenu(false, false);
   });
 }
